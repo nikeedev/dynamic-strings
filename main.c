@@ -1,11 +1,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <limits.h>
 
 typedef struct {
     char *data;
-    int length;
-    int size;
+    size_t length;
+    size_t size;
 } String;
 
 // Prints the string for debugging.
@@ -173,42 +174,69 @@ void append_char(String *string, char character) {
     string->data[string->length - 1] = character;
 }
 
+<<<<<<< Updated upstream
+
 // Mostly safe input handler.
-String allocate_input(char question[]) {
-    String string = allocate_string();
+int input(String* string, char question[]) {
+=======
+int allocate_input(String* string, char question[]) {
+>>>>>>> Stashed changes
+    *string = allocate_string();
     printf("%s", question);
     while (1) {
         char character = (char)fgetc(stdin);
         if (character == EOF || character == '\n') break;
-        if (999999 < string.length) exit(EXIT_FAILURE);
+<<<<<<< Updated upstream
+        if (SIZE_MAX < string->length) return 1;
+=======
+        if (999999 < string->length) return NULL;
+>>>>>>> Stashed changes
 
-        append_char(&string, character);
+        append_char(string, character);
 
     }
 
-    return string;
+    return 0;
 }
 
 // Mostly safe input handler.
 // If you know the input is going to be big, you can use this so that realloc is used less.
-String allocate_input_sized(char question[], int size) {
-    String string = allocate_string();
-    resize(&string, size);
+int input_sized(String* string, char question[], int size) {
+    *string = allocate_string();
+    resize(string, size);
     printf("%s", question);
     while (1) {
         char character = (char)fgetc(stdin);
         if (character == EOF || character == '\n') break;
-        if (999999 < string.length) exit(EXIT_FAILURE);
+        if (SIZE_MAX < string->length) return 1;
 
-        append_char(&string, character);
+        append_char(string, character);
     }
 
-    return string;
+    return 0;
 }
 
 
 int main(void) {
-    String hello = allocate_input_sized("Name: ", 20);
+    String hello;
+<<<<<<< Updated upstream
+    int success = input(&hello, "Name: ");
+    
+    if (success != 0) {
+        printf("Something went wrong while allocating the string!");
+        return 0;
+    }
+
+=======
+    
+    int success = allocate_input(&hello, "Name: ");
+    
+    if (success != NULL) {
+        printf("Something went wrong while allocating the string!");
+        return 0;
+    }
+    
+>>>>>>> Stashed changes
     string_print(hello);
 
     free_string_data(hello);
