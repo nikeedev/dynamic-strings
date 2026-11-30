@@ -8,6 +8,7 @@ typedef struct {
     int size;
 } String;
 
+// Prints the string for debugging.
 void string_print(String string) {
     printf("Length: %zu, Size: %zu, ", string.length, string.size);
     printf("Array:");
@@ -19,10 +20,14 @@ void string_print(String string) {
 
 }
 
+// Internal usage. No need to use.
+// It make all chars behind the length to 0.
+// This is so that strlen() will work.
 static void make_null_terminated(String *string) {
     memset(string->data + string->length * sizeof(char), 0, (string->size - string->length) * sizeof(char));
 }
 
+// Allocates a new string. Remember to use free_string_data.
 String allocate_string() {
     String string = { 0 };
     string.data = malloc(sizeof(char));
@@ -34,6 +39,10 @@ String allocate_string() {
     return string;
 }
 
+// A string chuck of a char array.
+// Changes to the returned string will also change the src char array.
+// Careful that this is not null-terminated, so some string operations won't work.
+// Use allocate_copy if you want it as a new string.
 String connected_string(char src[], int length) {
     String string = { 0 };
     string.data = src;
@@ -43,10 +52,12 @@ String connected_string(char src[], int length) {
     return string;
 }
 
+// To free the allocated strings.
 void free_string_data(String string) {
     free(string.data);
 }
 
+// Internal usage. Don't use this.
 static void change_size_var(String *string, int size) {
     if (size < 1) string->size = 1;
     else string->size = size;
@@ -54,6 +65,9 @@ static void change_size_var(String *string, int size) {
     if (string->size < string->length + 1) string->length = string->size - 1;
 }
 
+// Changes the size of the string.
+// The size can't be less than 1.
+// The length will be shorten to size-1 if needed.
 void resize(String *string, int size) {
     change_size_var(string, size);
     char *data = realloc(string->data, string->size * sizeof(char));
@@ -66,27 +80,38 @@ void resize(String *string, int size) {
     make_null_terminated(string);
 }
 
-void make_bigger_if_needed(String *string) {
+// Internal usage. Don't use this.
+static void make_bigger_if_needed(String *string) {
     if (string->size < string->length + 1) {
         resize(string, string->length + 1);
     }
 }
 
+// Mostly internal usage.
+// If you manually change the length variable, you can use this to fix potential issues with doing so.
 static void fix_length(String *string) {
     if (string->length < 0) string->length = 0;
     make_bigger_if_needed(string);
+    make_null_terminated(string); // If it got smaller
 }
 
+// Gets a single char from the string.
 char get_char(String string, int index) {
     return string.data[index];
 }
 
-// This is past as reference. Do not edit this string without making a copy.
+// Gets a chuck of a string.
+// Can be useful if you want a part of the string, example for printing.
+// Careful that this is not null-terminated, so some string operations won't work.
+// This is past as reference.
+// Do not edit this string without making a copy (allocate_copy), as that will edit the src string.
 String get_chunck(String string, int index, int length) {
     String new_string = connected_string(string.data + index * sizeof(char), length);
     return new_string;
 }
 
+// Used for making a copy of the src string.
+// Useful if you want to give the string as copy or want to make new string from a connected string.
 String allocate_copy(String string) {
     String new_string = allocate_string();
     new_string.length = string.length;
@@ -96,12 +121,15 @@ String allocate_copy(String string) {
     return new_string;
 }
 
+// Sets the string to the char array.
+// Changes the length, not the size.
 void set_string(String *string, char chars[]) {
     string->length = (int)strlen(chars);
     fix_length(string);
     strcpy(string->data, chars);
 }
 
+// Set a part of the string the char array at a specific index.
 void set(String *string, int index, char chars[]) {
     int length = (int)strlen(chars);
     if (string->length < index + length) {
@@ -111,18 +139,21 @@ void set(String *string, int index, char chars[]) {
     strcpy(string->data + index * sizeof(char), chars);
 }
 
+// Appends the char array to the end of the string.
 void cat(String *string, char chars[]) {
     string->length += (int)strlen(chars);
     fix_length(string);
     strcat(string->data, chars);
 }
 
-// If there is raw editing on the string
+// If there is raw editing on the string.
+// This will change the length to the first instance of 0
 void update_length(String *string) {
     string->length = (int)strlen(string->data);
     fix_length(string);
 }
 
+// Old input handler. Has max capacity of 200.
 String allocate_input_simpel(char question[]) {
     printf("%s", question);
     String string = allocate_string();
@@ -135,12 +166,14 @@ String allocate_input_simpel(char question[]) {
     return string;
 }
 
+// Appends a char at the end of the string
 void append_char(String *string, char character) {
     string->length++;
     fix_length(string);
     string->data[string->length - 1] = character;
 }
 
+// Mostly safe input handler.
 String allocate_input(char question[]) {
     String string = allocate_string();
     printf("%s", question);
@@ -156,8 +189,26 @@ String allocate_input(char question[]) {
     return string;
 }
 
+// Mostly safe input handler.
+// If you know the input is going to be big, you can use this so that realloc is used less.
+String allocate_input_sized(char question[], int size) {
+    String string = allocate_string();
+    resize(&string, size);
+    printf("%s", question);
+    while (1) {
+        char character = (char)fgetc(stdin);
+        if (character == EOF || character == '\n') break;
+        if (999999 < string.length) exit(EXIT_FAILURE);
+
+        append_char(&string, character);
+    }
+
+    return string;
+}
+
+
 int main(void) {
-    String hello = allocate_input("Name: ");
+    String hello = allocate_input_sized("Name: ", 20);
     string_print(hello);
 
     free_string_data(hello);
